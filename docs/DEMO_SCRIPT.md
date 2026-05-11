@@ -1,8 +1,9 @@
-# Demo Script (3–5 minutes)
+# Technical Demo Script (3–5 minutes)
 
-A walkthrough you can deliver in a portfolio review or interview screen-share.
-This script covers both the original SOC dashboard **and** the new
-Wireshark-style packet investigation layer.
+The full technical walkthrough for an interviewer who wants to see the SOC
+dashboard layer **and** the Wireshark-style packet investigation layer in
+depth. For a tighter recruiter-friendly version, see
+[`DEMO_60S.md`](DEMO_60S.md).
 
 ## 0:00 – Set the stage (15s)
 

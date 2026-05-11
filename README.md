@@ -1,42 +1,45 @@
 # SOC Monitor — Network Threat Console
 
-> A SOC-style network monitoring + investigation platform. Simulated network
-> telemetry, rule-based detection, Wireshark-inspired packet investigation,
-> MITRE ATT&CK mapping, and analyst case notes — all in a single static
-> React app. **Defensive simulation only — no live capture, no scanning,
-> no offensive tooling.**
+![Packet Explorer — Wireshark-style 3-pane investigation](docs/img/02-packet-explorer.png)
 
-[![tests](https://img.shields.io/badge/tests-126%20passing-emerald)](#)
+> A browser-based SOC analyst console. Simulated network telemetry, rule-based
+> detection, **Wireshark-style packet investigation**, MITRE ATT&CK mapping,
+> follow-stream conversation reconstruction, analyst case notes, and timeline
+> replay — all in a single static React app.
+>
+> **Defensive simulation only.** No live capture, no scanning, no offensive
+> tooling. Threat-intel matches use reserved documentation IPs and the
+> `.example` TLD.
+
+[![tests](https://img.shields.io/badge/tests-126%20passing-emerald)](#verification)
 [![typescript](https://img.shields.io/badge/TypeScript-strict-blue)](#)
 [![bundle](https://img.shields.io/badge/initial%20bundle-20%20KB%20gzip-success)](#)
 [![safety](https://img.shields.io/badge/safety-defensive%20only-informational)](docs/SAFETY_MODEL.md)
+[![demo](https://img.shields.io/badge/demo-60s%20script-blueviolet)](docs/DEMO_60S.md)
+
+**Quick links:** [60-second demo](docs/DEMO_60S.md) · [Case study](docs/CASE_STUDY.md) · [Deployment](docs/DEPLOYMENT.md) · [Safety model](docs/SAFETY_MODEL.md)
 
 ---
 
 ## Screenshots
 
-_Add captures per [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) — six stills
-plus an 8-second demo GIF — to `docs/img/` and uncomment below._
-
-<!--
 ![Dashboard](docs/img/01-dashboard.png)
-*Twelve metric cards, events-over-time, top suspicious flows.*
-
-![Packet Explorer](docs/img/02-packet-explorer.png)
-*3-pane Wireshark-style explorer with a Wireshark-style display filter.*
+*Twelve metric cards across events / alerts / packets / flows, plus the live "Top suspicious flows" drill-in panel.*
 
 ![Follow Stream](docs/img/03-follow-stream.png)
-*Chat-style stream reconstruction with the system terminator at the bottom.*
+*Chat-style stream reconstruction with sanitized payload previews and a synthetic system message when a detection threshold trips inside the conversation.*
 
 ![MITRE ATT&CK](docs/img/04-mitre-attack.png)
-*Every detection rule mapped to one or more ATT&CK techniques.*
+*Every detection rule mapped to one or more ATT&CK techniques (T1046, T1110, T1071.004, T1568.002, T1041, T1071, T1573, T1571, T1595) with click-through to attack.mitre.org.*
 
 ![Alert detail](docs/img/05-alert-detail.png)
-*Evidence trail, MITRE techniques, packet evidence link, analyst notes.*
+*Alert evidence trail, MITRE techniques, packet-evidence deep link, and per-alert analyst notes that persist in `localStorage`.*
 
 ![Ingest](docs/img/06-ingest.png)
-*Offline import: JSON, Zeek conn.log, Suricata EVE JSON.*
--->
+*Offline import — paste, drop, or upload JSON, Zeek `conn.log`, or Suricata EVE JSON. PCAP intentionally not supported.*
+
+![Replay mode](docs/img/07-replay.png)
+*Scrubbable timeline replay — every surface (dashboard, alerts, packets, flows) re-filters to "what was visible at this moment."*
 
 ---
 
@@ -143,11 +146,26 @@ npm run dev          # http://localhost:5173
 
 ### All checks
 
+<a name="verification"></a>
+
 ```bash
 npm run typecheck    # tsc --noEmit
 npm test             # 126 tests
 npm run lint         # 0 errors, 0 warnings
 npm run build        # dist/ — initial bundle 20 KB gzip
+```
+
+### Deploy
+
+Push to GitHub, then one click on Vercel or Netlify — SPA-fallback configs
+are committed at `vercel.json` and `netlify.toml`. Full instructions in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+### Capture portfolio screenshots
+
+```bash
+npm run dev               # in one terminal
+npm run screenshots       # in another — writes docs/img/*.png at 1440×900 @2x
 ```
 
 ## Architecture at a glance
@@ -181,7 +199,10 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the data flow diagram.
 | [`FLOW_INVESTIGATION.md`](docs/FLOW_INVESTIGATION.md)     | Flow aggregation, transcript rules, system terminator                               |
 | [`IMPORT_FORMATS.md`](docs/IMPORT_FORMATS.md)             | JSON / Zeek / Suricata schemas, validation rules                                    |
 | [`SAFETY_MODEL.md`](docs/SAFETY_MODEL.md)                 | What this app is, what it deliberately is not, reviewer checklist                   |
-| [`DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)                   | 3–5 minute walkthrough script                                                       |
+| [`CASE_STUDY.md`](docs/CASE_STUDY.md)                     | The "why I built this" portfolio narrative                                          |
+| [`DEMO_60S.md`](docs/DEMO_60S.md)                         | One-minute demo for recruiter screen-shares                                         |
+| [`DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)                   | 3–5 minute technical walkthrough                                                    |
+| [`DEPLOYMENT.md`](docs/DEPLOYMENT.md)                     | Vercel / Netlify / Cloudflare / generic-host instructions                           |
 | [`SCREENSHOTS.md`](docs/SCREENSHOTS.md)                   | What to capture for the portfolio page                                              |
 
 ## Future work

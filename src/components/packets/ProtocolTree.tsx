@@ -16,7 +16,7 @@ function FieldRow({ field }: { field: ProtocolLayerField }) {
   return (
     <div
       className={classNames(
-        "grid grid-cols-[10rem_1fr] items-start gap-2 border-b border-[--color-border]/60 px-3 py-1 text-xs last:border-b-0",
+        "grid grid-cols-1 items-start gap-1 border-b border-[--color-border]/60 px-3 py-1 text-xs last:border-b-0 sm:grid-cols-[10rem_1fr] sm:gap-2",
         field.suspicious && "bg-red-500/[0.05]"
       )}
     >

@@ -1,204 +1,203 @@
 # SOC Monitor — Network Threat Console
 
-A SOC/NOC-style **defensive** network monitoring + investigation platform. It
-produces a deterministic stream of simulated network events, evaluates them
-against a small rules engine, surfaces the results in a polished analyst
-console, and provides a Wireshark-style packet investigation layer for
-following individual conversations end-to-end.
+> A SOC-style network monitoring + investigation platform. Simulated network
+> telemetry, rule-based detection, Wireshark-inspired packet investigation,
+> MITRE ATT&CK mapping, and analyst case notes — all in a single static
+> React app. **Defensive simulation only — no live capture, no scanning,
+> no offensive tooling.**
 
-> Defensive simulation only. No live capture, no offensive tooling, no external
-> calls. All threat-intel matches use reserved demo IPs and the `.example` TLD.
-> See [`docs/SAFETY_MODEL.md`](docs/SAFETY_MODEL.md).
+[![tests](https://img.shields.io/badge/tests-126%20passing-emerald)](#)
+[![typescript](https://img.shields.io/badge/TypeScript-strict-blue)](#)
+[![bundle](https://img.shields.io/badge/initial%20bundle-20%20KB%20gzip-success)](#)
+[![safety](https://img.shields.io/badge/safety-defensive%20only-informational)](docs/SAFETY_MODEL.md)
 
-## Features
-
-### SOC dashboard
-- **Dashboard** — 12 metric cards (events + packets + flows + alerts +
-  hosts), events-over-time area chart, alerts-by-severity bar chart, protocol
-  distribution pie, top source IPs, top destination ports, **top suspicious
-  flows panel**, recent incidents timeline, auto-generated analyst summary.
-- **Alerts** — filter by severity/status, search by IP/title/rule/category,
-  three sort modes, click for full detail with evidence and recommended action,
-  acknowledge / resolve / mark false-positive / reopen, **deep link to the
-  packet evidence for any alert**, export to JSON or CSV.
-- **Events** — filter by event type, minimum risk score, free-text search;
-  shows live tags, formatted bytes, and which alert each event triggered.
-- **Hosts** — inventory with role, OS, status, open ports, risk score, active
-  alerts, last-seen, owner; sort by risk/alerts/hostname; **one-click
-  Packets → drill-in to the Packet Explorer pre-filtered to that host**.
-- **Detection Rules** — 7 deterministic rules with documented thresholds.
-
-### Packet investigation layer (Wireshark-style)
-- **Packet Explorer (`/packets`)** — 3-pane analyst console:
-  packet list (No. / Time / Source / Destination / Proto / Length / Info /
-  Risk / Alerts), expandable **Protocol Tree** with suspicious-field
-  highlighting, and a 16-byte-per-row **Hex / ASCII viewer** for the
-  simulated payload. A correlation panel surfaces linked alerts, linked
-  hosts, and a `Follow Stream →` link.
-- **Display filter language** — safe Wireshark-style query bar:
-  `protocol == DNS and risk >= 70`,
-  `ip.addr == 10.0.0.20`,
-  `tcp.flags.syn == true`,
-  `payload contains login`,
-  `dns.qry.name contains suspicious`,
-  `direction == external_to_internal`,
-  and free-text fallback. Hand-written tokenizer + recursive-descent parser —
-  no `eval`, no user-input regex. See
-  [`docs/PACKET_EXPLORER.md`](docs/PACKET_EXPLORER.md).
-- **Flows (`/flows`)** — conversation aggregation with Top Conversations and
-  Suspicious Flows panels.
-- **Flow Detail + Follow Stream (`/flows/:flowId`)** — chat-style transcript
-  with client/server direction, sanitized payload previews, suspicious-message
-  highlighting, copy-to-clipboard, and download-as-text. Bucketed packet
-  timeline rendered through Recharts. See
-  [`docs/FLOW_INVESTIGATION.md`](docs/FLOW_INVESTIGATION.md).
-- **Ingest (`/ingest`)** — offline import of JSON packets, Zeek `conn.log`
-  tab-separated text, or Suricata EVE JSON. One-click demo scenario loader.
-  Imported packets persist in `localStorage`. PCAP is intentionally **not**
-  supported. See [`docs/IMPORT_FORMATS.md`](docs/IMPORT_FORMATS.md).
-
-### Operational
-- **Live mode** — toggleable 12s refresh tick; manual `Refresh` and `New Seed`
-  buttons. Alert status and imported packets persist in `localStorage`.
+---
 
 ## Screenshots
 
-_Add screenshots of the dashboard, alert detail drawer, and rules page to a
-`docs/img/` directory and reference them here._
+_Add captures per [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) — six stills
+plus an 8-second demo GIF — to `docs/img/` and uncomment below._
+
+<!--
+![Dashboard](docs/img/01-dashboard.png)
+*Twelve metric cards, events-over-time, top suspicious flows.*
+
+![Packet Explorer](docs/img/02-packet-explorer.png)
+*3-pane Wireshark-style explorer with a Wireshark-style display filter.*
+
+![Follow Stream](docs/img/03-follow-stream.png)
+*Chat-style stream reconstruction with the system terminator at the bottom.*
+
+![MITRE ATT&CK](docs/img/04-mitre-attack.png)
+*Every detection rule mapped to one or more ATT&CK techniques.*
+
+![Alert detail](docs/img/05-alert-detail.png)
+*Evidence trail, MITRE techniques, packet evidence link, analyst notes.*
+
+![Ingest](docs/img/06-ingest.png)
+*Offline import: JSON, Zeek conn.log, Suricata EVE JSON.*
+-->
+
+---
+
+## Why this project
+
+Most "fitness tracker for cybersecurity" portfolio projects stop at a static
+dashboard. This one goes two layers deeper:
+
+- **A real detection pipeline.** Seven deterministic rules over a seeded
+  event stream, with stable alert IDs that survive re-evaluation and a
+  state-overlay pattern that lets analyst triage decisions persist.
+- **A real investigation surface.** Wireshark-style 3-pane explorer with a
+  hand-written display filter language (no `eval`), flow aggregation,
+  Follow-Stream transcripts, offline Zeek / Suricata import, MITRE ATT&CK
+  mapping, and per-alert / per-flow case notes.
+- **Production-shaped engineering.** TypeScript strict, 126 unit + component
+  tests, ESLint clean, code-split routes (initial bundle 20 KB gzip),
+  responsive layout, accessible markup, deterministic mock data so demos
+  don't drift.
+
+It's intentionally **defensive only** — there is no live capture, no
+scanning, no `libpcap`, no offensive code. Everything is simulated, imported
+from offline samples, or rendered as sanitized metadata. See
+[`docs/SAFETY_MODEL.md`](docs/SAFETY_MODEL.md).
+
+## What's inside
+
+### SOC dashboard
+- Twelve metric cards across events, alerts, packets, flows, and hosts.
+- Events-over-time area chart, alerts-by-severity bar chart, protocol
+  distribution pie, top source IPs / destination ports.
+- Auto-generated analyst summary (deterministic from seed).
+- Top suspicious flows panel — drill-in to the flow detail page.
+
+### Alerts, Events, Hosts, Detection Rules
+- Filter / search / sort everything. Click any alert for full evidence,
+  recommended action, MITRE technique mapping, packet-evidence deep link,
+  and an analyst notes field.
+- Acknowledge / resolve / mark false positive / reopen — status persists
+  in `localStorage`.
+- Hosts page links each row to a packet-explorer filter on that host's IP.
+- Detection Rules page shows thresholds, MITRE coverage tactics, and each
+  rule's ATT&CK technique(s) with a click-through to the public
+  attack.mitre.org page.
+
+### Packet Explorer (Wireshark-inspired, `/packets`)
+- Three-pane analyst console: packet list ↦ protocol tree ↦ hex/ASCII
+  viewer + correlation panel.
+- **Display filter language**: `protocol == DNS and risk >= 70`,
+  `ip.addr == 10.0.0.20`, `tcp.flags.syn == true`,
+  `payload contains login`, `dns.qry.name contains suspicious`,
+  `direction == external_to_internal`, with `and` / `or` and free-text
+  fallback.
+- Built-in + user-saved filters (Suspicious only, Alert-linked, DNS
+  queries, SYN scan candidates, possible exfil, …).
+- Click `Follow Stream →` to land on the flow detail page.
+- Export filtered packets as JSON or CSV.
+
+### Flows + Follow Stream (`/flows`, `/flows/:id`)
+- Deterministic conversation aggregation: both directions of a TCP
+  conversation share one flow id.
+- Chat-style **Follow Stream** transcript with client/server direction,
+  sanitized 120-char payload previews, suspicious-message highlighting,
+  copy-to-clipboard, download-as-text. Trailing system message when a
+  detection threshold trips inside the conversation.
+- Per-10s-bucket packet timeline.
+- Analyst notes per flow.
+
+### Timeline replay mode
+- Click "⏵ Enter replay mode" in the top bar. A slider scrubs the playhead
+  through the simulated 30-minute window. Every downstream surface
+  (dashboard cards, alerts, packets, flows) re-filters to "what was visible
+  at this moment." Play button advances at 20× speed.
+
+### Offline ingest (`/ingest`)
+- Paste / drop / upload **JSON packets**, **Zeek conn.log** (tab-separated),
+  or **Suricata EVE JSON**. 5 MB file ceiling, 500-record batch ceiling,
+  per-record validation (bad IPs / ports get warned and dropped, batch
+  still succeeds).
+- One-click demo scenario loader.
+- Imported packets persist in `localStorage` and merge into the regular
+  investigation surface.
+- **PCAP is intentionally not supported** — see safety model.
 
 ## Tech stack
 
-- Vite + React 18 + TypeScript
-- Tailwind CSS v4 (CSS-first config in `src/index.css`)
-- React Router v6
-- Recharts for visualizations
-- Vitest + @testing-library/react for unit tests (114 tests)
-- ESLint v9 (flat config)
+| Layer            | Choice                                        |
+| ---------------- | --------------------------------------------- |
+| UI               | React 18 + TypeScript (strict)                |
+| Styling          | Tailwind CSS v4 (CSS-first config)            |
+| Routing          | React Router v6, route-level `React.lazy`     |
+| Charts           | Recharts (vendor-chunked, lazy)               |
+| Tests            | Vitest + @testing-library/react (126 tests)   |
+| Lint             | ESLint v9 flat config                         |
+| Build            | Vite                                          |
 
-## Architecture
-
-```
-src/
-  types/index.ts            domain models (events, alerts, hosts, packets, flows)
-  data/threatIntel.ts       demo IP/domain lists, risky ports
-  lib/
-    mockData.ts             seeded PRNG event generator
-    detectionRules.ts       7 rules + thresholds + dedupe
-    metrics.ts              pure event/alert metric helpers
-    packets.ts              packet generator + correlation (Wave 1, Agent A)
-    packetFilters.ts        display filter parser/evaluator (Wave 1, Agent C)
-    flows.ts                flow aggregation + follow-stream builder (Agent D)
-    packetImport.ts         JSON / Zeek / Suricata parsers (Agent E)
-    packetMetrics.ts        packet/flow snapshot helpers
-    packetCorrelation.ts    alert↔packet and host↔packet lookups
-    incidentTimeline.ts     timeline + analyst summary builders
-    storage.ts              localStorage for alert status / seed / imported data
-    state.ts                useSocState hook (single source of truth)
-    utils.ts                formatters, CSV, download helper
-  components/
-    layout/                 Sidebar, TopBar, AppShell
-    common/                 SeverityBadge, StatusBadge, MetricCard, Panel, …
-    dashboard/              DashboardPage
-    alerts/                 AlertsPage + AlertDetailDrawer
-    events/                 EventsPage
-    hosts/                  HostsPage
-    rules/                  RulesPage
-    charts/                 EventsOverTimeChart, SeverityBarChart, ProtocolPieChart
-    packets/                PacketExplorer, PacketList, ProtocolTree,
-                            HexViewer, PacketFilterBar, PacketSummaryBar,
-                            PacketCorrelationPanel, FilterHelpPanel,
-                            PacketDetailPane
-    flows/                  FlowTable, FlowSummary, FollowStream, FlowTimeline
-    ingest/                 ImportDropzone, ImportResultSummary
-  pages/
-    PacketExplorerPage.tsx  /packets
-    FlowsPage.tsx           /flows
-    FlowDetailPage.tsx      /flows/:flowId
-    IngestPage.tsx          /ingest
-  App.tsx                   router
-  main.tsx                  entrypoint
-  tests/                    vitest suites (10 files, 114 tests)
-```
-
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the data-flow diagram,
-[`docs/PACKET_EXPLORER.md`](docs/PACKET_EXPLORER.md) for the Wireshark-style
-explorer, [`docs/FLOW_INVESTIGATION.md`](docs/FLOW_INVESTIGATION.md) for the
-flow + follow-stream layer, [`docs/IMPORT_FORMATS.md`](docs/IMPORT_FORMATS.md)
-for the offline ingest workflow, and [`docs/SAFETY_MODEL.md`](docs/SAFETY_MODEL.md)
-for the defensive boundaries this project intentionally never crosses.
-
-## How to run
-
-Requires Node 20+.
+## Quick start
 
 ```bash
+cd ~/soc-monitor
 npm install
 npm run dev          # http://localhost:5173
 ```
 
-## How to test
+### All checks
 
 ```bash
-npm test             # one-shot vitest run
-npm run test:watch   # watch mode
 npm run typecheck    # tsc --noEmit
-npm run lint         # eslint
-npm run build        # production build (dist/)
+npm test             # 126 tests
+npm run lint         # 0 errors, 0 warnings
+npm run build        # dist/ — initial bundle 20 KB gzip
 ```
 
-## Example alerts
+## Architecture at a glance
 
-The default seed `1337` produces an alert mix that includes:
+```
+useSocState  →  events  →  detection rules  →  alerts
+                  ↓                              ↓
+              packets (deterministic mock)   status overlay (localStorage)
+                  ↓                              ↓
+              flows  →  follow-stream transcript
+                  ↓
+              dashboard / explorer / alert drawer / flow page
+```
 
-- **Possible Port Scan Detected** — 25–45 distinct ports hit on `web-01` from
-  one external source within the 5-minute detection window.
-- **Brute Force Login Pattern** — 18–28 failed SSH/HTTPS auth attempts against
-  `vpn-01` from one source.
-- **Simulated Malware Callback** — `ws-fin-07` contacting an IP on the demo
-  threat intel list (severity: critical).
-- **Large Outbound Data Transfer** — `db-01` streaming 250–900 MB to an
-  external IP in a single flow.
-- **Suspicious DNS Query** — `ws-fin-07` resolving a long random-looking
-  `.example` domain consistent with DGA behavior.
-- **Repeated Blocked Connections** — firewall blocking 12–22 attempts from one
-  source IP in a 10-minute window.
-- **Unusual Protocol Activity** — traffic on a risky port (e.g. 3389, 445).
+- **Pure logic** (`src/lib/`) is unit-tested and React-free. Detection rules,
+  packet generation, filter parser, flow aggregation, import parsers,
+  metrics, MITRE map, notes, saved filters, and replay window all live here.
+- **UI** consumes `useSocState` — the single source of truth.
+- **State overlay**: alert status, imported packets, and analyst notes live
+  in `localStorage` so triage decisions survive reloads.
 
-Detection logic is documented per-rule in
-[`docs/DETECTION_RULES.md`](docs/DETECTION_RULES.md).
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the data flow diagram.
 
-## Demo workflow
+## Deep-dive docs
 
-1. Open the dashboard. Note the metric cards and the events-over-time chart.
-2. Click `Alerts`. Filter to **critical** severity. Click an alert to see the
-   evidence trail and recommended action.
-3. Acknowledge one alert, resolve another. Reload the page — the status sticks.
-4. Click `Events`, filter event type to `failed_login`, raise the min-risk
-   slider, and observe how the events that triggered the brute-force alert are
-   tagged with `triggered`.
-5. Click `Hosts`, sort by risk; the host with the most active alerts surfaces
-   on top.
-6. Click `Detection Rules` to see thresholds and the rule catalog.
-7. Hit `New Seed` in the top bar to regenerate the dataset.
+| Doc                                                       | What's inside                                                                       |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)                 | Data flow diagram, folder map, determinism rationale                                |
+| [`DETECTION_RULES.md`](docs/DETECTION_RULES.md)           | Each rule's trigger, threshold, severity, recommended action                        |
+| [`PACKET_EXPLORER.md`](docs/PACKET_EXPLORER.md)           | 3-pane layout, filter grammar, hex viewer safety                                    |
+| [`FLOW_INVESTIGATION.md`](docs/FLOW_INVESTIGATION.md)     | Flow aggregation, transcript rules, system terminator                               |
+| [`IMPORT_FORMATS.md`](docs/IMPORT_FORMATS.md)             | JSON / Zeek / Suricata schemas, validation rules                                    |
+| [`SAFETY_MODEL.md`](docs/SAFETY_MODEL.md)                 | What this app is, what it deliberately is not, reviewer checklist                   |
+| [`DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)                   | 3–5 minute walkthrough script                                                       |
+| [`SCREENSHOTS.md`](docs/SCREENSHOTS.md)                   | What to capture for the portfolio page                                              |
 
-A 3–5 minute presentation script lives in
-[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
+## Future work
 
-## Future improvements
+- **Optional Express backend** mirroring the same parsers (frontend already
+  structured for the swap).
+- **MITRE ATT&CK Navigator JSON export** of the rule-set's coverage matrix.
+- **Saved investigations** — bundle a filter + notes + selected packets into
+  a named case file.
+- **Optional safe WebAssembly PCAP parser** gated behind a feature flag
+  and the safety-model checklist.
 
-- Replace mock generator with an optional ingestion endpoint that accepts JSON
-  events from a Suricata/Zeta-style emitter.
-- Persist alerts and history to IndexedDB or a small Node/SQLite backend.
-- Add MITRE ATT&CK technique tagging per rule.
-- Add a host detail page with per-host event/alert history and a sparkline.
-- Per-rule enable/disable toggle with thresholds editable in the UI.
-- Authenticated multi-user mode with shared triage state.
+## Ethics
 
-## Ethics & safety note
-
-This project is **defensive monitoring simulation**. It does not capture real
-traffic, contact external services, or implement any offensive capability.
-Threat intel matches use reserved demo IPs and the `.example` TLD so nothing
-here resolves or attacks anything. It is intended as a portfolio piece and as
-a teaching aid for how detection pipelines are wired together — not as a
-substitute for a real SIEM or production monitoring platform.
+This is a portfolio + teaching artifact. Threat-intel matches use reserved
+documentation IP ranges and the `.example` TLD so nothing here ever resolves
+or attacks anything. Anyone using this code as a base for a real monitoring
+tool must add the live-capture layer themselves — and read
+[`docs/SAFETY_MODEL.md`](docs/SAFETY_MODEL.md) before they do.

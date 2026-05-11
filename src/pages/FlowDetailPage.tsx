@@ -5,6 +5,7 @@ import type { Alert, Host, PacketRecord, Severity } from "../types";
 import { Panel } from "../components/common/Panel";
 import { EmptyState } from "../components/common/EmptyState";
 import { SeverityBadge } from "../components/common/SeverityBadge";
+import { NotesPanel } from "../components/common/NotesPanel";
 import { FlowSummary } from "../components/flows/FlowSummary";
 import { FollowStream } from "../components/flows/FollowStream";
 import { FlowTimeline } from "../components/flows/FlowTimeline";
@@ -201,6 +202,10 @@ export default function FlowDetailPage({ state }: Props) {
       <FlowSummary flow={flow} packets={packets} />
 
       <FollowStream flow={flow} packets={packets} />
+
+      <Panel title="Analyst notes" subtitle="Local to this browser" bodyClassName="px-4 pb-4 pt-0">
+        <NotesPanel kind="flow" refId={flow.id} />
+      </Panel>
 
       <FlowTimeline flow={flow} packets={packets} />
 

@@ -3,8 +3,11 @@ import { Link } from "react-router-dom";
 import type { Alert, AlertStatus } from "../../types";
 import { SeverityBadge } from "../common/SeverityBadge";
 import { StatusBadge } from "../common/StatusBadge";
+import { MitreBadge } from "../common/MitreBadge";
+import { NotesPanel } from "../common/NotesPanel";
 import { formatDateTime } from "../../lib/utils";
 import { buildAlertFilterExpression } from "../../lib/packetCorrelation";
+import { getMitreForAlert } from "../../lib/mitre";
 
 interface Props {
   alert: Alert | null;
@@ -22,6 +25,8 @@ export function AlertDetailDrawer({ alert, onClose, onUpdate }: Props) {
   }, [alert, onClose]);
 
   if (!alert) return null;
+
+  const mitreTechniques = getMitreForAlert(alert.ruleId);
 
   return (
     <div className="fixed inset-0 z-40 flex" role="dialog" aria-modal="true" aria-label="Alert details">
@@ -80,6 +85,20 @@ export function AlertDetailDrawer({ alert, onClose, onUpdate }: Props) {
           <p className="mt-2 text-sm text-[--color-text]">{alert.recommendedAction}</p>
         </section>
 
+        {mitreTechniques.length > 0 && (
+          <section className="mt-6">
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-[--color-text-dim]">MITRE ATT&amp;CK</h3>
+            <ul className="mt-2 space-y-2">
+              {mitreTechniques.map((t) => (
+                <li key={t.id} className="space-y-1">
+                  <MitreBadge technique={t} />
+                  <div className="text-xs text-[--color-text-dim]">{t.rationale}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="mt-6">
           <h3 className="text-xs font-semibold uppercase tracking-widest text-[--color-text-dim]">Packet Evidence</h3>
           <p className="mt-2 text-sm text-[--color-text-dim]">
@@ -92,6 +111,8 @@ export function AlertDetailDrawer({ alert, onClose, onUpdate }: Props) {
             View related packets →
           </Link>
         </section>
+
+        <NotesPanel kind="alert" refId={alert.id} />
 
         <div className="mt-6 flex items-center gap-2 border-t border-[--color-border] pt-4">
           <button

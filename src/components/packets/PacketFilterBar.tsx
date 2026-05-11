@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { saveFilter } from "../../lib/savedFilters";
+import { SavedFiltersDropdown } from "./SavedFiltersDropdown";
 
 interface Props {
   value: string;
@@ -107,6 +109,17 @@ export function PacketFilterBar({
           >
             Help
           </button>
+
+          <SavedFiltersDropdown
+            currentQuery={draft}
+            onPick={(query) => {
+              setDraft(query);
+              submit(query);
+            }}
+            onSave={(name, query) => {
+              saveFilter(name, query);
+            }}
+          />
 
           <span className="mx-1 h-5 w-px bg-[--color-border]" aria-hidden />
 

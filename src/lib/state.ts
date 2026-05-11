@@ -15,6 +15,15 @@ import { generateMockPackets } from "./packets";
 import { buildFlowsFromPackets } from "./flows";
 import { buildPacketSnapshot, type PacketMetricsSnapshot } from "./packetMetrics";
 import {
+  computeReplayWindow,
+  filterAlertsUpTo,
+  filterEventsUpTo,
+  filterFlowsUpTo,
+  filterPacketsUpTo,
+  recomputeHostAlertCounts,
+  type ReplayWindow,
+} from "./replay";
+import {
   appendImportedEvents,
   appendImportedPackets,
   clearImportedEvents,
@@ -56,6 +65,15 @@ export interface SocStateValue {
   isLive: boolean;
   setLive: (live: boolean) => void;
   refresh: () => void;
+
+  // Replay mode — scrub through the simulated timeline.
+  replayEnabled: boolean;
+  setReplayEnabled: (v: boolean) => void;
+  replayWindow: ReplayWindow;
+  playheadMs: number;
+  setPlayheadMs: (ms: number) => void;
+  isPlaying: boolean;
+  setPlaying: (v: boolean) => void;
 }
 
 function applyHostAlertCounts(hosts: Host[], alerts: Alert[]): Host[] {
@@ -75,6 +93,9 @@ export function useSocState(): SocStateValue {
   const [isLive, setLive] = useState(true);
   const [importedPackets, setImportedPackets] = useState<PacketRecord[]>(() => loadImportedPackets());
   const [importedEvents, setImportedEvents] = useState<NetworkEvent[]>(() => loadImportedEvents());
+  const [replayEnabled, setReplayEnabled] = useState<boolean>(false);
+  const [playheadMs, setPlayheadMs] = useState<number>(() => Date.now());
+  const [isPlaying, setPlaying] = useState<boolean>(false);
   const liveRef = useRef(isLive);
   liveRef.current = isLive;
 
@@ -110,14 +131,46 @@ export function useSocState(): SocStateValue {
     [dataset.events, alerts, hosts, seed]
   );
 
-  const packets = useMemo<PacketRecord[]>(() => {
+  const fullPackets = useMemo<PacketRecord[]>(() => {
     if (importedPackets.length === 0) return simulatedPackets;
     const offset = simulatedPackets.length;
     const renumbered = importedPackets.map((p, i) => ({ ...p, number: offset + i + 1 }));
     return [...simulatedPackets, ...renumbered];
   }, [simulatedPackets, importedPackets]);
 
-  const flows = useMemo<FlowRecord[]>(() => buildFlowsFromPackets(packets), [packets]);
+  const fullFlows = useMemo<FlowRecord[]>(() => buildFlowsFromPackets(fullPackets), [fullPackets]);
+
+  // Replay-mode filtering. When enabled, every downstream surface only sees
+  // events/alerts/packets/flows whose timestamp is at or before the playhead.
+  const replayWindow = useMemo<ReplayWindow>(
+    () => computeReplayWindow(dataset.events),
+    [dataset.events]
+  );
+
+  const displayedEvents = useMemo<NetworkEvent[]>(
+    () => (replayEnabled ? filterEventsUpTo(dataset.events, playheadMs) : dataset.events),
+    [replayEnabled, dataset.events, playheadMs]
+  );
+
+  const displayedAlerts = useMemo<Alert[]>(
+    () => (replayEnabled ? filterAlertsUpTo(alerts, playheadMs) : alerts),
+    [replayEnabled, alerts, playheadMs]
+  );
+
+  const displayedHosts = useMemo<Host[]>(
+    () => (replayEnabled ? recomputeHostAlertCounts(hosts, displayedAlerts) : hosts),
+    [replayEnabled, hosts, displayedAlerts]
+  );
+
+  const packets = useMemo<PacketRecord[]>(
+    () => (replayEnabled ? filterPacketsUpTo(fullPackets, playheadMs) : fullPackets),
+    [replayEnabled, fullPackets, playheadMs]
+  );
+
+  const flows = useMemo<FlowRecord[]>(
+    () => (replayEnabled ? filterFlowsUpTo(fullFlows, playheadMs) : fullFlows),
+    [replayEnabled, fullFlows, playheadMs]
+  );
 
   const packetMetrics = useMemo<PacketMetricsSnapshot>(
     () => buildPacketSnapshot(packets, flows),
@@ -174,11 +227,44 @@ export function useSocState(): SocStateValue {
     return () => window.clearInterval(id);
   }, [isLive]);
 
+  // When the replay window changes (e.g. new seed), snap the playhead so it
+  // sits inside the new window. Without this the slider can be stuck off-end.
+  useEffect(() => {
+    if (playheadMs < replayWindow.startMs || playheadMs > replayWindow.endMs) {
+      setPlayheadMs(replayWindow.endMs);
+    }
+  }, [replayWindow.startMs, replayWindow.endMs, playheadMs]);
+
+  // Play button: advances the playhead at a steady cadence (5s sim-time per
+  // 250 ms wall-time = 20x speed). Stops at the end.
+  useEffect(() => {
+    if (!isPlaying || !replayEnabled) return;
+    const id = window.setInterval(() => {
+      setPlayheadMs((prev) => {
+        const next = prev + 5_000;
+        if (next >= replayWindow.endMs) {
+          setPlaying(false);
+          return replayWindow.endMs;
+        }
+        return next;
+      });
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [isPlaying, replayEnabled, replayWindow.endMs]);
+
+  const metricsWithReplay = useMemo<MetricsSnapshot>(
+    () =>
+      replayEnabled
+        ? buildSnapshot(displayedEvents, displayedAlerts, displayedHosts, DETECTION_RULES.length)
+        : metrics,
+    [replayEnabled, displayedEvents, displayedAlerts, displayedHosts, metrics]
+  );
+
   return {
-    events: dataset.events,
-    alerts,
-    hosts,
-    metrics,
+    events: displayedEvents,
+    alerts: displayedAlerts,
+    hosts: displayedHosts,
+    metrics: metricsWithReplay,
     generatedAt: dataset.generatedAt,
     seed: dataset.seed,
     packets,
@@ -194,5 +280,12 @@ export function useSocState(): SocStateValue {
     isLive,
     setLive,
     refresh,
+    replayEnabled,
+    setReplayEnabled,
+    replayWindow,
+    playheadMs,
+    setPlayheadMs,
+    isPlaying,
+    setPlaying,
   };
 }

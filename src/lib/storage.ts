@@ -1,7 +1,10 @@
-import type { AlertStatus } from "../types";
+import type { AlertStatus, NetworkEvent, PacketRecord } from "../types";
 
 const STATUS_KEY = "soc-monitor:alert-status:v1";
 const SEED_KEY = "soc-monitor:seed:v1";
+const IMPORTED_PACKETS_KEY = "soc-monitor:imported-packets:v1";
+const IMPORTED_EVENTS_KEY = "soc-monitor:imported-events:v1";
+const SAVED_FILTERS_KEY = "soc-monitor:saved-packet-filters:v1";
 
 export type AlertStatusMap = Record<string, AlertStatus>;
 
@@ -48,4 +51,61 @@ export function loadSeed(): number {
 export function saveSeed(seed: number): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(SEED_KEY, String(seed));
+}
+
+export function loadImportedPackets(): PacketRecord[] {
+  if (typeof window === "undefined") return [];
+  return safeParse<PacketRecord[]>(window.localStorage.getItem(IMPORTED_PACKETS_KEY), []);
+}
+
+export function saveImportedPackets(packets: PacketRecord[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(IMPORTED_PACKETS_KEY, JSON.stringify(packets));
+}
+
+export function appendImportedPackets(packets: PacketRecord[]): PacketRecord[] {
+  const existing = loadImportedPackets();
+  const merged = [...existing, ...packets];
+  saveImportedPackets(merged);
+  return merged;
+}
+
+export function clearImportedPackets(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(IMPORTED_PACKETS_KEY);
+}
+
+export function loadImportedEvents(): NetworkEvent[] {
+  if (typeof window === "undefined") return [];
+  return safeParse<NetworkEvent[]>(window.localStorage.getItem(IMPORTED_EVENTS_KEY), []);
+}
+
+export function saveImportedEvents(events: NetworkEvent[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(IMPORTED_EVENTS_KEY, JSON.stringify(events));
+}
+
+export function appendImportedEvents(events: NetworkEvent[]): NetworkEvent[] {
+  const existing = loadImportedEvents();
+  const merged = [...existing, ...events];
+  saveImportedEvents(merged);
+  return merged;
+}
+
+export function clearImportedEvents(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(IMPORTED_EVENTS_KEY);
+}
+
+export function loadSavedPacketFilters(): { name: string; query: string }[] {
+  if (typeof window === "undefined") return [];
+  return safeParse<{ name: string; query: string }[]>(
+    window.localStorage.getItem(SAVED_FILTERS_KEY),
+    []
+  );
+}
+
+export function saveSavedPacketFilters(filters: { name: string; query: string }[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(filters));
 }

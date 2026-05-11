@@ -1,31 +1,65 @@
 # SOC Monitor — Network Threat Console
 
-A SOC/NOC-style **defensive** network monitoring and alert system. It produces a
-deterministic stream of simulated network events, evaluates them against a small
-rules engine, and surfaces the results in a polished analyst console — dashboard,
-alerts, events, hosts, rules.
+A SOC/NOC-style **defensive** network monitoring + investigation platform. It
+produces a deterministic stream of simulated network events, evaluates them
+against a small rules engine, surfaces the results in a polished analyst
+console, and provides a Wireshark-style packet investigation layer for
+following individual conversations end-to-end.
 
 > Defensive simulation only. No live capture, no offensive tooling, no external
 > calls. All threat-intel matches use reserved demo IPs and the `.example` TLD.
+> See [`docs/SAFETY_MODEL.md`](docs/SAFETY_MODEL.md).
 
 ## Features
 
-- **Dashboard** — 8 metric cards, events-over-time area chart, alerts-by-severity
-  bar chart, protocol distribution pie, top source IPs, top destination ports,
-  recent incidents timeline, deterministic auto-generated analyst summary.
+### SOC dashboard
+- **Dashboard** — 12 metric cards (events + packets + flows + alerts +
+  hosts), events-over-time area chart, alerts-by-severity bar chart, protocol
+  distribution pie, top source IPs, top destination ports, **top suspicious
+  flows panel**, recent incidents timeline, auto-generated analyst summary.
 - **Alerts** — filter by severity/status, search by IP/title/rule/category,
   three sort modes, click for full detail with evidence and recommended action,
-  acknowledge / resolve / mark false-positive / reopen, export to JSON or CSV.
+  acknowledge / resolve / mark false-positive / reopen, **deep link to the
+  packet evidence for any alert**, export to JSON or CSV.
 - **Events** — filter by event type, minimum risk score, free-text search;
   shows live tags, formatted bytes, and which alert each event triggered.
 - **Hosts** — inventory with role, OS, status, open ports, risk score, active
-  alerts, last-seen, owner; sort by risk, alerts, or hostname.
-- **Detection Rules** — 7 deterministic rules with documented thresholds:
-  port scan, brute force, suspicious DNS, large outbound transfer, simulated
-  malware callback, unusual protocol, repeated blocked connections.
+  alerts, last-seen, owner; sort by risk/alerts/hostname; **one-click
+  Packets → drill-in to the Packet Explorer pre-filtered to that host**.
+- **Detection Rules** — 7 deterministic rules with documented thresholds.
+
+### Packet investigation layer (Wireshark-style)
+- **Packet Explorer (`/packets`)** — 3-pane analyst console:
+  packet list (No. / Time / Source / Destination / Proto / Length / Info /
+  Risk / Alerts), expandable **Protocol Tree** with suspicious-field
+  highlighting, and a 16-byte-per-row **Hex / ASCII viewer** for the
+  simulated payload. A correlation panel surfaces linked alerts, linked
+  hosts, and a `Follow Stream →` link.
+- **Display filter language** — safe Wireshark-style query bar:
+  `protocol == DNS and risk >= 70`,
+  `ip.addr == 10.0.0.20`,
+  `tcp.flags.syn == true`,
+  `payload contains login`,
+  `dns.qry.name contains suspicious`,
+  `direction == external_to_internal`,
+  and free-text fallback. Hand-written tokenizer + recursive-descent parser —
+  no `eval`, no user-input regex. See
+  [`docs/PACKET_EXPLORER.md`](docs/PACKET_EXPLORER.md).
+- **Flows (`/flows`)** — conversation aggregation with Top Conversations and
+  Suspicious Flows panels.
+- **Flow Detail + Follow Stream (`/flows/:flowId`)** — chat-style transcript
+  with client/server direction, sanitized payload previews, suspicious-message
+  highlighting, copy-to-clipboard, and download-as-text. Bucketed packet
+  timeline rendered through Recharts. See
+  [`docs/FLOW_INVESTIGATION.md`](docs/FLOW_INVESTIGATION.md).
+- **Ingest (`/ingest`)** — offline import of JSON packets, Zeek `conn.log`
+  tab-separated text, or Suricata EVE JSON. One-click demo scenario loader.
+  Imported packets persist in `localStorage`. PCAP is intentionally **not**
+  supported. See [`docs/IMPORT_FORMATS.md`](docs/IMPORT_FORMATS.md).
+
+### Operational
 - **Live mode** — toggleable 12s refresh tick; manual `Refresh` and `New Seed`
-  buttons. Alert status changes persist in `localStorage` so triage state
-  survives reloads.
+  buttons. Alert status and imported packets persist in `localStorage`.
 
 ## Screenshots
 
@@ -38,38 +72,60 @@ _Add screenshots of the dashboard, alert detail drawer, and rules page to a
 - Tailwind CSS v4 (CSS-first config in `src/index.css`)
 - React Router v6
 - Recharts for visualizations
-- Vitest + @testing-library/react for unit tests
+- Vitest + @testing-library/react for unit tests (114 tests)
 - ESLint v9 (flat config)
 
 ## Architecture
 
 ```
 src/
-  types/index.ts            domain models
+  types/index.ts            domain models (events, alerts, hosts, packets, flows)
   data/threatIntel.ts       demo IP/domain lists, risky ports
   lib/
     mockData.ts             seeded PRNG event generator
     detectionRules.ts       7 rules + thresholds + dedupe
-    metrics.ts              pure metric helpers
+    metrics.ts              pure event/alert metric helpers
+    packets.ts              packet generator + correlation (Wave 1, Agent A)
+    packetFilters.ts        display filter parser/evaluator (Wave 1, Agent C)
+    flows.ts                flow aggregation + follow-stream builder (Agent D)
+    packetImport.ts         JSON / Zeek / Suricata parsers (Agent E)
+    packetMetrics.ts        packet/flow snapshot helpers
+    packetCorrelation.ts    alert↔packet and host↔packet lookups
     incidentTimeline.ts     timeline + analyst summary builders
-    storage.ts              localStorage for alert status / seed
+    storage.ts              localStorage for alert status / seed / imported data
     state.ts                useSocState hook (single source of truth)
     utils.ts                formatters, CSV, download helper
   components/
     layout/                 Sidebar, TopBar, AppShell
-    common/                 SeverityBadge, StatusBadge, MetricCard, …
+    common/                 SeverityBadge, StatusBadge, MetricCard, Panel, …
     dashboard/              DashboardPage
     alerts/                 AlertsPage + AlertDetailDrawer
     events/                 EventsPage
     hosts/                  HostsPage
     rules/                  RulesPage
     charts/                 EventsOverTimeChart, SeverityBarChart, ProtocolPieChart
+    packets/                PacketExplorer, PacketList, ProtocolTree,
+                            HexViewer, PacketFilterBar, PacketSummaryBar,
+                            PacketCorrelationPanel, FilterHelpPanel,
+                            PacketDetailPane
+    flows/                  FlowTable, FlowSummary, FollowStream, FlowTimeline
+    ingest/                 ImportDropzone, ImportResultSummary
+  pages/
+    PacketExplorerPage.tsx  /packets
+    FlowsPage.tsx           /flows
+    FlowDetailPage.tsx      /flows/:flowId
+    IngestPage.tsx          /ingest
   App.tsx                   router
   main.tsx                  entrypoint
-  tests/                    vitest suites
+  tests/                    vitest suites (10 files, 114 tests)
 ```
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the data-flow diagram.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the data-flow diagram,
+[`docs/PACKET_EXPLORER.md`](docs/PACKET_EXPLORER.md) for the Wireshark-style
+explorer, [`docs/FLOW_INVESTIGATION.md`](docs/FLOW_INVESTIGATION.md) for the
+flow + follow-stream layer, [`docs/IMPORT_FORMATS.md`](docs/IMPORT_FORMATS.md)
+for the offline ingest workflow, and [`docs/SAFETY_MODEL.md`](docs/SAFETY_MODEL.md)
+for the defensive boundaries this project intentionally never crosses.
 
 ## How to run
 

@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function DashboardPage({ state }: Props) {
-  const { events, alerts, hosts, metrics } = state;
+  const { events, alerts, hosts, metrics, packetMetrics, flows } = state;
 
   const sev = useMemo(() => countBySeverity(alerts), [alerts]);
   const protoData = useMemo(() => eventsByProtocol(events), [events]);
@@ -63,6 +63,31 @@ export function DashboardPage({ state }: Props) {
         <MetricCard label="Rules Enabled" value={formatNumber(metrics.rulesEnabled)} hint="Detection engine" tone="good" />
       </div>
 
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <MetricCard
+          label="Packets Observed"
+          value={formatNumber(packetMetrics.totalPackets)}
+          hint={`avg ${formatBytes(packetMetrics.averagePacketSize)} / packet`}
+        />
+        <MetricCard
+          label="Active Flows"
+          value={formatNumber(packetMetrics.totalFlows)}
+          hint={`top protocol: ${packetMetrics.topProtocol ?? "—"}`}
+        />
+        <MetricCard
+          label="Suspicious Flows"
+          value={formatNumber(packetMetrics.suspiciousFlowsCount)}
+          hint="Risk ≥ 60 or alert-linked"
+          tone={packetMetrics.suspiciousFlowsCount > 0 ? "high" : "default"}
+        />
+        <MetricCard
+          label="Packets Linked to Alerts"
+          value={formatNumber(packetMetrics.packetsLinkedToAlerts)}
+          hint={`${formatNumber(packetMetrics.tcpSynCount)} TCP SYN`}
+          tone={packetMetrics.packetsLinkedToAlerts > 0 ? "medium" : "default"}
+        />
+      </div>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel title="Events over time" subtitle="Last 30 minutes (simulated)" className="lg:col-span-2">
           <EventsOverTimeChart data={eotData} />
@@ -99,6 +124,44 @@ export function DashboardPage({ state }: Props) {
           </ul>
         </Panel>
       </div>
+
+      <Panel
+        title="Top suspicious flows"
+        subtitle="From the packet investigation layer"
+        actions={
+          <Link to="/flows" className="text-xs text-[--color-accent] hover:underline">
+            Open Flows view →
+          </Link>
+        }
+      >
+        <ul className="divide-y divide-[--color-border]">
+          {flows
+            .filter((f) => f.riskScore >= 60 || f.relatedAlertIds.length > 0)
+            .sort((a, b) => b.riskScore - a.riskScore)
+            .slice(0, 5)
+            .map((f) => (
+              <li key={f.id} className="flex items-center justify-between py-2 text-sm">
+                <div className="min-w-0 flex-1">
+                  <Link to={`/flows/${f.id}`} className="mono text-[--color-text] hover:text-[--color-accent]">
+                    {f.sourceIp}
+                    {f.sourcePort !== undefined && <span className="text-[--color-muted]">:{f.sourcePort}</span>}
+                    {" → "}
+                    {f.destinationIp}
+                    {f.destinationPort !== undefined && <span className="text-[--color-muted]">:{f.destinationPort}</span>}
+                  </Link>
+                  <div className="text-xs text-[--color-text-dim]">
+                    {f.protocol} · {formatNumber(f.packetCount)} packets · {formatBytes(f.totalBytes)} ·{" "}
+                    {f.relatedAlertIds.length > 0 ? `${f.relatedAlertIds.length} alert(s)` : "no linked alerts"}
+                  </div>
+                </div>
+                <span className="ml-3 mono text-sm text-[--color-text]">{f.riskScore}</span>
+              </li>
+            ))}
+          {flows.filter((f) => f.riskScore >= 60 || f.relatedAlertIds.length > 0).length === 0 && (
+            <li className="py-4 text-center text-xs text-[--color-text-dim]">No suspicious flows in this window</li>
+          )}
+        </ul>
+      </Panel>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel

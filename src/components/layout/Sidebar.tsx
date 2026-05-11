@@ -11,7 +11,10 @@ const NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: "▣" },
   { to: "/alerts", label: "Alerts", icon: "▲" },
   { to: "/events", label: "Events", icon: "≡" },
+  { to: "/packets", label: "Packet Explorer", icon: "⌗" },
+  { to: "/flows", label: "Flows", icon: "⇄" },
   { to: "/hosts", label: "Hosts", icon: "◇" },
+  { to: "/ingest", label: "Import", icon: "↓" },
   { to: "/rules", label: "Detection Rules", icon: "⚙" },
   { to: "/about", label: "About", icon: "ⓘ" },
 ];

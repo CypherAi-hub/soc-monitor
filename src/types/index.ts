@@ -125,3 +125,119 @@ export interface IncidentTimelineItem {
   severity?: Severity;
   refId?: string;
 }
+
+// ─── Packet Investigation Layer ──────────────────────────────────────────────
+// Wireshark-inspired packet domain. All values are simulated or imported from
+// offline Zeek/Suricata-style logs. There is no live capture anywhere.
+
+export type PacketProtocol =
+  | "ETH"
+  | "ARP"
+  | "IP"
+  | "ICMP"
+  | "TCP"
+  | "UDP"
+  | "DNS"
+  | "HTTP"
+  | "HTTPS"
+  | "TLS"
+  | "SSH"
+  | "RDP"
+  | "SMB"
+  | "UNKNOWN";
+
+export type PacketDirection =
+  | "internal_to_internal"
+  | "internal_to_external"
+  | "external_to_internal"
+  | "external_to_external";
+
+export interface TcpFlags {
+  syn?: boolean;
+  ack?: boolean;
+  fin?: boolean;
+  rst?: boolean;
+  psh?: boolean;
+  urg?: boolean;
+}
+
+export interface ProtocolLayerField {
+  key: string;
+  label: string;
+  value: string | number | boolean;
+  suspicious?: boolean;
+}
+
+export interface ProtocolLayer {
+  name: string;
+  summary: string;
+  fields: ProtocolLayerField[];
+}
+
+export interface PacketRecord {
+  id: string;
+  number: number;
+  timestamp: string;
+  sourceIp: string;
+  destinationIp: string;
+  sourcePort?: number;
+  destinationPort?: number;
+  protocol: PacketProtocol;
+  length: number;
+  direction: PacketDirection;
+  tcpFlags?: TcpFlags;
+  layers: ProtocolLayer[];
+  payloadPreview?: string;
+  rawHex?: string;
+  asciiPreview?: string;
+  riskScore: number;
+  eventId?: string;
+  relatedAlertIds: string[];
+  relatedHostIds: string[];
+  flowId: string;
+  tags: string[];
+  notes?: string;
+  info?: string;
+}
+
+export interface FlowRecord {
+  id: string;
+  startTime: string;
+  endTime: string;
+  sourceIp: string;
+  destinationIp: string;
+  sourcePort?: number;
+  destinationPort?: number;
+  protocol: PacketProtocol;
+  packetCount: number;
+  totalBytes: number;
+  riskScore: number;
+  relatedAlertIds: string[];
+  relatedHostIds: string[];
+  tags: string[];
+}
+
+export interface StreamMessage {
+  id: string;
+  timestamp: string;
+  direction: "client_to_server" | "server_to_client" | "system";
+  protocol: PacketProtocol;
+  sourceIp: string;
+  destinationIp: string;
+  sourcePort?: number;
+  destinationPort?: number;
+  summary: string;
+  payloadPreview?: string;
+  suspicious?: boolean;
+}
+
+export type ImportSource = "json-import" | "zeek-import" | "suricata-import" | "scenario";
+
+export interface ImportResult {
+  ok: boolean;
+  packets: PacketRecord[];
+  events: NetworkEvent[];
+  source: ImportSource;
+  errors: string[];
+  warnings: string[];
+}

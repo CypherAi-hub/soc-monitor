@@ -1,8 +1,10 @@
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import type { Alert, AlertStatus } from "../../types";
 import { SeverityBadge } from "../common/SeverityBadge";
 import { StatusBadge } from "../common/StatusBadge";
 import { formatDateTime } from "../../lib/utils";
+import { buildAlertFilterExpression } from "../../lib/packetCorrelation";
 
 interface Props {
   alert: Alert | null;
@@ -76,6 +78,19 @@ export function AlertDetailDrawer({ alert, onClose, onUpdate }: Props) {
         <section className="mt-6">
           <h3 className="text-xs font-semibold uppercase tracking-widest text-[--color-text-dim]">Recommended Action</h3>
           <p className="mt-2 text-sm text-[--color-text]">{alert.recommendedAction}</p>
+        </section>
+
+        <section className="mt-6">
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-[--color-text-dim]">Packet Evidence</h3>
+          <p className="mt-2 text-sm text-[--color-text-dim]">
+            Investigate the packets that triggered this alert in the Wireshark-style explorer.
+          </p>
+          <Link
+            to={`/packets?filter=${encodeURIComponent(buildAlertFilterExpression(alert))}`}
+            className="mt-2 inline-block rounded-md border border-[--color-border] bg-[--color-panel-2] px-3 py-1.5 text-xs text-[--color-accent] hover:border-[--color-accent]"
+          >
+            View related packets →
+          </Link>
         </section>
 
         <div className="mt-6 flex items-center gap-2 border-t border-[--color-border] pt-4">

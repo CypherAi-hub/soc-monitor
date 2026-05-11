@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type { SocStateValue } from "../../lib/state";
 import { Panel } from "../common/Panel";
 import { SearchInput } from "../common/SearchInput";
 import { EmptyState } from "../common/EmptyState";
 import { formatRelative } from "../../lib/utils";
+import { buildHostFilterExpression } from "../../lib/packetCorrelation";
 import type { Host, HostStatus } from "../../types";
 
 interface Props {
@@ -102,6 +104,7 @@ export function HostsPage({ state }: Props) {
                   <th className="px-4 py-2 text-right">Alerts</th>
                   <th className="px-4 py-2 text-right">Last Seen</th>
                   <th className="px-4 py-2">Owner</th>
+                  <th className="px-4 py-2">Investigate</th>
                 </tr>
               </thead>
               <tbody>
@@ -144,6 +147,15 @@ function HostRow({ host }: { host: Host }) {
       </td>
       <td className="px-4 py-2 text-right text-xs text-[--color-text-dim]">{formatRelative(host.lastSeen)}</td>
       <td className="px-4 py-2 text-xs text-[--color-text-dim]">{host.owner}</td>
+      <td className="px-4 py-2">
+        <Link
+          to={`/packets?filter=${encodeURIComponent(buildHostFilterExpression(host))}`}
+          className="text-xs text-[--color-accent] hover:underline"
+          aria-label={`View packets for ${host.hostname}`}
+        >
+          Packets →
+        </Link>
+      </td>
     </tr>
   );
 }
